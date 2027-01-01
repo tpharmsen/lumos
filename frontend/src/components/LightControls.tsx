@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Light, LightChange } from "../api/client";
 import { useThrottled } from "../hooks";
+import { ColorField } from "./ColorField";
 
 const SWATCHES = [
   ["Red", "#ff0000"],
@@ -22,8 +23,7 @@ export function LightControls({ light, onChange }: { light?: Light | null; onCha
 
   const pickColor = (value: string) => {
     setColor(value);
-    // Black is not a colour a lamp can show.
-    if (value !== "#000000") send({ color: value });
+    send({ color: value });
   };
 
   return (
@@ -58,6 +58,7 @@ export function LightControls({ light, onChange }: { light?: Light | null; onCha
         </button>
       </div>
       {tab === "colour" ? (
+        <>
         <div className="swatches">
           {SWATCHES.map(([name, value]) => (
             <button
@@ -68,8 +69,9 @@ export function LightControls({ light, onChange }: { light?: Light | null; onCha
               onClick={() => pickColor(value)}
             />
           ))}
-          <input type="color" aria-label="Custom colour" value={color} onChange={(e) => pickColor(e.target.value)} />
         </div>
+        <ColorField value={color} onChange={pickColor} />
+        </>
       ) : (
         <label>
           White tone {temp} K

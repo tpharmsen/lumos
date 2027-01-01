@@ -40,3 +40,14 @@ def test_stored_colours_keep_their_look(tmp_path: Path) -> None:
         lights = json.loads(connection.execute(text("SELECT lights FROM presets")).scalar_one())
     assert lights == {"a": {"color": "#ff8000"}, "b": {"temp": 2700}}
     engine.dispose()
+
+
+def test_looping_predefined_gradients_start_at_random(tmp_path: Path) -> None:
+    path = tmp_path / "lumos.db"
+    migrate(path)
+    engine = create_engine(f"sqlite:///{path}")
+    with engine.connect() as connection:
+        rows = connection.execute(text("SELECT spec FROM gradients"))
+        specs = [GradientSpec.model_validate_json(row[0]) for row in rows]
+    assert all(spec.random_start == (spec.loop != "none") for spec in specs)
+    engine.dispose()

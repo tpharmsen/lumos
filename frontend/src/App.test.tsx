@@ -24,6 +24,7 @@ const gradient: Gradient = {
     loop: "none",
     ending: "hold",
     wave_seconds: 0,
+    random_start: false,
   },
 };
 
@@ -98,6 +99,21 @@ test("says where it searched when no lamp is found", async () => {
   open("/setup");
   await userEvent.click(await screen.findByRole("button", { name: "Search for lamps" }));
   expect((await screen.findByRole("status")).textContent).toContain("0 lamps answered in 192.168.1.0/24. If that");
+});
+
+test("picks a gradient colour and a random start", async () => {
+  routes["PUT /api/gradients/7"] = {};
+  open("/gradients");
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await userEvent.click(screen.getByRole("button", { name: "Colour of step 1" }));
+  screen.getByRole("button", { name: /^Colour field/ }).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await userEvent.click(screen.getByLabelText("Each lamp starts at a random place"));
+  await userEvent.click(screen.getByRole("button", { name: "Save gradient" }));
+  expect(sent("PUT /api/gradients/7")).toMatchObject({
+    random_start: true,
+    stops: [{ color: "#2b00ff" }, { color: "#ff0000" }],
+  });
 });
 
 test("creates a schedule without a location", async () => {

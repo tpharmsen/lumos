@@ -481,6 +481,11 @@ export interface components {
              * @default 0
              */
             wave_seconds: number;
+            /**
+             * Random Start
+             * @default false
+             */
+            random_start: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {

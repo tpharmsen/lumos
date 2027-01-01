@@ -49,6 +49,8 @@ class GradientSpec(BaseModel):
     ending: Ending = Ending.HOLD
     # Delay between one lamp and the next. 0 changes all lamps together.
     wave_seconds: int = Field(default=0, ge=0, le=60 * 60)
+    # Each lamp begins at its own random moment of the gradient, instead of the wave.
+    random_start: bool = False
 
     @model_validator(mode="after")
     def _takes_time(self) -> Self:
@@ -60,6 +62,11 @@ class GradientSpec(BaseModel):
     def duration(self) -> int:
         """Length of one pass in seconds."""
         return sum(stop.seconds for stop in self.stops[1:])
+
+    @property
+    def period(self) -> int:
+        """Time before the colours repeat."""
+        return 2 * self.duration if self.loop is Loop.PINGPONG else self.duration
 
 
 def temp_to_rgb(kelvin: int) -> tuple[int, int, int]:

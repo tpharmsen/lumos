@@ -108,3 +108,21 @@ async def test_no_lamp_answers(services: Services, fakes: list[FakeLamp]) -> Non
         lamp.online = False
     with pytest.raises(LampError):
         await start(services, spec())
+
+
+async def test_random_start(
+    services: Services, fakes: list[FakeLamp], clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    places = iter([25.0, 75.0])
+    monkeypatch.setattr("lumos.runner.random.uniform", lambda _low, _high: next(places))
+    gradient = spec(wave=50)
+    gradient.random_start = True
+    await start(services, gradient)
+    # Each lamp is already that far in, and the wave does not apply.
+    first, second = (lamp.pilot["b"] for lamp in fakes)
+    assert first > second
+    await clock.advance(services.runner, 30)
+    assert fakes[1].pilot["b"] == 0
+    assert list(services.runner.runs()[0].members) == [fakes[0].mac]
+    await clock.advance(services.runner, 50)
+    assert services.runner.runs() == []

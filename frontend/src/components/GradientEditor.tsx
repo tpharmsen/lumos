@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { GradientSpec, Stop } from "../api/client";
 import { duration, gradientPreview } from "../gradient";
+import { ColorField } from "./ColorField";
 
 export const NEW_GRADIENT: GradientSpec = {
   name: "",
@@ -11,6 +12,7 @@ export const NEW_GRADIENT: GradientSpec = {
   loop: "none",
   ending: "hold",
   wave_seconds: 0,
+  random_start: false,
 };
 
 export function GradientEditor({
@@ -25,6 +27,8 @@ export function GradientEditor({
   saving: boolean;
 }) {
   const [spec, setSpec] = useState(initial);
+  // The step whose colour field is open.
+  const [picking, setPicking] = useState<number | null>(null);
   // Rows need a stable identity while steps are added and removed.
   const [keys, setKeys] = useState(() => initial.stops.map((_, index) => index));
   const change = (values: Partial<GradientSpec>) => setSpec((old) => ({ ...old, ...values }));
@@ -80,10 +84,13 @@ export function GradientEditor({
             ) : (
               <label>
                 Colour
-                <input
-                  type="color"
-                  value={stop.color ?? "#000000"}
-                  onChange={(e) => changeStop(index, { color: e.target.value })}
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label={`Colour of step ${index + 1}`}
+                  aria-expanded={picking === keys[index]}
+                  style={{ backgroundColor: stop.color ?? undefined }}
+                  onClick={() => setPicking(picking === keys[index] ? null : (keys[index] ?? null))}
                 />
               </label>
             )}
@@ -140,6 +147,9 @@ export function GradientEditor({
                 Remove
               </button>
             )}
+            {picking === keys[index] && stop.color && (
+              <ColorField value={stop.color} onChange={(color) => changeStop(index, { color })} />
+            )}
           </li>
         ))}
       </ol>
@@ -173,12 +183,21 @@ export function GradientEditor({
           <option value="restore">Go back to how the lamps were</option>
         </select>
       </label>
+      <label className="switch">
+        <input
+          type="checkbox"
+          checked={spec.random_start}
+          onChange={(e) => change({ random_start: e.target.checked })}
+        />
+        Each lamp starts at a random place
+      </label>
       <label>
         Wave: seconds between one lamp and the next (0 changes them together)
         <input
           type="number"
           min={0}
           max={3600}
+          disabled={spec.random_start}
           value={spec.wave_seconds}
           onChange={(e) => change({ wave_seconds: Number(e.target.value) })}
         />

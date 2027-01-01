@@ -1206,6 +1206,11 @@
             "minimum": 0.0,
             "title": "Wave Seconds",
             "default": 0
+          },
+          "random_start": {
+            "type": "boolean",
+            "title": "Random Start",
+            "default": false
           }
         },
         "additionalProperties": false,

@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import random
 from collections import defaultdict, deque
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -122,8 +123,15 @@ class GradientRunner:
             raise LampError("None of these lamps answer")
         previous = await asyncio.gather(*(current(mac) for mac in macs))
         await self.release(macs)
+
+        def offset(index: int) -> float:
+            # A negative offset puts the lamp that far into the gradient already.
+            if spec.random_start:
+                return -random.uniform(0, spec.period)  # noqa: S311 - only picks a colour
+            return index * spec.wave_seconds
+
         members = {
-            mac: Member(mac, index * spec.wave_seconds, before)
+            mac: Member(mac, offset(index), before)
             for index, (mac, before) in enumerate(zip(macs, previous, strict=True))
         }
         run = ActiveRun(0, gradient_id, spec, utcnow(), members)

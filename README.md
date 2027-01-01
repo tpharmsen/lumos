@@ -34,6 +34,7 @@ If no lamps are found, check that `LUMOS_LAN_SUBNET` is your home network (`ip r
 
 Lamps are found automatically, and grouped like the rooms in the WiZ app. The names from the WiZ app are not available locally, so name lamps and rooms on the Setup page; **Blink** shows which lamp is which.
 
+- A gradient can start each lamp at its own random place, which replaces the wave. The looping predefined ones do.
 - Changing a lamp yourself (here, in the WiZ app or with its switch) takes it out of a running gradient.
 - Gradients and schedules run on the server, so the browser can be closed. A running gradient continues after a restart.
 - A schedule missed by more than two minutes, because the server was off, is skipped.
