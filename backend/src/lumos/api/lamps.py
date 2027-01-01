@@ -59,6 +59,8 @@ class MoveRequest(BaseModel):
 
 class ScanOut(BaseModel):
     found: int
+    # The address range that was searched.
+    subnet: str
 
 
 class SceneOut(BaseModel):
@@ -94,7 +96,8 @@ async def control(body: ControlRequest, services: ServicesDep) -> ControlOut:
 
 @router.post("/lamps/scan")
 async def scan(services: ServicesDep) -> ScanOut:
-    return ScanOut(found=await services.lamps.scan())
+    found = await services.lamps.scan()
+    return ScanOut(found=found, subnet=str(services.settings.lan_subnet))
 
 
 @router.patch("/lamps/{mac}", status_code=204)

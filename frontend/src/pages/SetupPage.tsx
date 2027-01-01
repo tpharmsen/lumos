@@ -111,7 +111,12 @@ export function SetupPage() {
           </button>
         </div>
       </div>
-      {scan.data && <p role="status">{scan.data.found} lamps answered.</p>}
+      {scan.data && (
+        <p role="status">
+          {scan.data.found} lamps answered in {scan.data.subnet}.
+          {scan.data.found === 0 && " If that is not your home network, change LUMOS_LAN_SUBNET in .env."}
+        </p>
+      )}
 
       <section>
         <h2>Rooms</h2>

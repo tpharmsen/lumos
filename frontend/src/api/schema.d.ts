@@ -605,6 +605,8 @@ export interface components {
         ScanOut: {
             /** Found */
             found: number;
+            /** Subnet */
+            subnet: string;
         };
         /** SceneOut */
         SceneOut: {

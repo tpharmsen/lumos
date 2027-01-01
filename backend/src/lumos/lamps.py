@@ -162,6 +162,7 @@ class LampService:
                     )
                     logger.info("Found a new lamp at %s", host)
             self._states_at = 0.0
+            logger.info("Searched %s: %d lamps answered", self._settings.lan_subnet, len(bulbs))
             return len(bulbs)
 
     async def _room_for(self, session, wiz_room_id: object) -> int | None:  # type: ignore[no-untyped-def]

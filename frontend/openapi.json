@@ -1612,11 +1612,16 @@
           "found": {
             "type": "integer",
             "title": "Found"
+          },
+          "subnet": {
+            "type": "string",
+            "title": "Subnet"
           }
         },
         "type": "object",
         "required": [
-          "found"
+          "found",
+          "subnet"
         ],
         "title": "ScanOut"
       },

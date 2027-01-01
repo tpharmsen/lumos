@@ -93,6 +93,13 @@ test("starts a gradient on a room", async () => {
   expect(sent("POST /api/gradients/7/start")).toEqual({ target: { type: "room", id: "1" } });
 });
 
+test("says where it searched when no lamp is found", async () => {
+  routes["POST /api/lamps/scan"] = { found: 0, subnet: "192.168.1.0/24" };
+  open("/setup");
+  await userEvent.click(await screen.findByRole("button", { name: "Search for lamps" }));
+  expect((await screen.findByRole("status")).textContent).toContain("0 lamps answered in 192.168.1.0/24. If that");
+});
+
 test("creates a schedule without a location", async () => {
   open("/schedules");
   await userEvent.click(await screen.findByRole("button", { name: "New schedule" }));

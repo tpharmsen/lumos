@@ -22,7 +22,8 @@ def anonymous(settings: Settings, fakes: list[FakeLamp]) -> Iterator[TestClient]
 @pytest.fixture
 def client(anonymous: TestClient) -> TestClient:
     assert anonymous.post("/api/auth/login", json={"password": PASSWORD}).status_code == 200
-    assert anonymous.post("/api/lamps/scan").json() == {"found": 2}
+    scan = anonymous.post("/api/lamps/scan").json()
+    assert scan == {"found": 2, "subnet": "127.0.0.0/29"}
     return anonymous
 
 
@@ -97,7 +98,7 @@ def test_gradients(client: TestClient, fakes: list[FakeLamp]) -> None:
         "ending": "restore",
     }
     assert client.post("/api/gradients", json=spec).status_code == 204
-    gradient = client.get("/api/gradients").json()[0]["id"]
+    gradient = client.get("/api/gradients").json()[-1]["id"]
     assert client.post(f"/api/gradients/{gradient}/start", json={"target": ALL}).status_code == 204
     run = client.get("/api/gradients/runs").json()[0]
     assert (run["name"], len(run["lamps"])) == ("Dawn", 2)
