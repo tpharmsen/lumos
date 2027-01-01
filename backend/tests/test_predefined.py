@@ -4,7 +4,8 @@ from pathlib import Path
 from alembic import command
 from sqlalchemy import create_engine, text
 
-from lumos.gradient import GradientSpec
+from lumos.gradient import GradientSpec, frame
+from lumos.light import lamp_channels
 from lumos.migrate import config_for, migrate
 
 
@@ -50,4 +51,20 @@ def test_looping_predefined_gradients_start_at_random(tmp_path: Path) -> None:
         rows = connection.execute(text("SELECT spec FROM gradients"))
         specs = [GradientSpec.model_validate_json(row[0]) for row in rows]
     assert all(spec.random_start == (spec.loop != "none") for spec in specs)
+    engine.dispose()
+
+
+def test_coral_reef_never_turns_whitish(tmp_path: Path) -> None:
+    path = tmp_path / "lumos.db"
+    migrate(path)
+    engine = create_engine(f"sqlite:///{path}")
+    with engine.connect() as connection:
+        rows = connection.execute(text("SELECT spec FROM gradients"))
+        specs = [GradientSpec.model_validate_json(row[0]) for row in rows]
+    reef = next(spec for spec in specs if spec.name == "Coral reef")
+    for second in range(reef.period):
+        # A saturated colour has at least one LED channel far below the strongest.
+        levels = lamp_channels(frame(reef, second).color or "")
+        assert min(levels) < 0.4 * max(levels), second
+    assert {frame(reef, s).color for s in range(360, 481)} == {"#ffb030"}
     engine.dispose()

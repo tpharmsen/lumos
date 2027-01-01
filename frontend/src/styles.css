@@ -119,7 +119,7 @@ input[type="range"].warmth { background: linear-gradient(90deg, #ff9329, #ffd1a3
 /* A button, so it can be focused; the gradients are the colours it offers. */
 .color-field, .color-field:hover { position: relative; display: block; width: 100%; height: 180px; padding: 0; border-radius: 16px; background: linear-gradient(#fff, transparent), linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); background-origin: border-box; cursor: crosshair; touch-action: none; }
 .color-field > span { position: absolute; width: 22px; height: 22px; translate: -50% -50%; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px rgb(0 0 0 / 45%); pointer-events: none; }
-.stop > .color-field { grid-column: 1 / -1; }
+.stop > .color-picker { grid-column: 1 / -1; }
 .chip { width: 100%; }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
 .swatches > button { width: 44px; padding: 0; }
@@ -134,9 +134,11 @@ input[type="range"].warmth { background: linear-gradient(90deg, #ff9329, #ffd1a3
 
 /* Gradients and schedules */
 .preview { height: 18px; border: 1px solid var(--edge); border-radius: 9px; }
-.stop { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); align-items: end; gap: 12px; padding: 14px 0; border-top: 1px solid var(--edge); }
+.stop { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); align-items: end; gap: 12px; padding: 14px; border: 1px solid var(--edge); border-radius: 16px; }
+.transition { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; color: var(--text-soft); }
+.transition > input { width: 70px; padding: 0 8px; text-align: center; }
+.color-picker { display: grid; gap: 10px; }
 .editor { max-width: 900px; padding: 22px; }
-.pair { display: flex; gap: 8px; }
 .days { display: flex; flex-wrap: wrap; gap: 6px; }
 .days > button { width: 52px; padding: 0; }
 .switch { display: flex; align-items: center; gap: 10px; }

@@ -15,6 +15,35 @@ export const NEW_GRADIENT: GradientSpec = {
   random_start: false,
 };
 
+function TimeFields({ seconds, onChange }: { seconds: number; onChange: (seconds: number) => void }) {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return (
+    <>
+      <input
+        type="number"
+        aria-label="Minutes"
+        min={0}
+        max={1440}
+        value={minutes}
+        onChange={(e) => onChange(Number(e.target.value) * 60 + rest)}
+      />
+      min
+      <input
+        type="number"
+        aria-label="Seconds"
+        min={0}
+        max={59}
+        value={rest}
+        onChange={(e) => onChange(minutes * 60 + Number(e.target.value))}
+      />
+      s
+    </>
+  );
+}
+
+const allEqual = (values: number[]) => values.every((value) => value === values[0]);
+
 export function GradientEditor({
   initial,
   onSave,
@@ -34,6 +63,15 @@ export function GradientEditor({
   const change = (values: Partial<GradientSpec>) => setSpec((old) => ({ ...old, ...values }));
   const changeStop = (index: number, values: Partial<Stop>) =>
     change({ stops: spec.stops.map((stop, i) => (i === index ? { ...stop, ...values } : stop)) });
+  // Ticked to begin with if the gradient is already that uniform.
+  const [oneBrightness, setOneBrightness] = useState(() => allEqual(initial.stops.map((stop) => stop.brightness ?? 100)));
+  const [oneTime, setOneTime] = useState(() => allEqual(initial.stops.slice(1).map((stop) => stop.seconds ?? 0)));
+  const brightness = spec.stops[0]?.brightness ?? 100;
+  const time = spec.stops[1]?.seconds ?? 0;
+  const setAll = (values: Partial<Stop>) => change({ stops: spec.stops.map((stop) => ({ ...stop, ...values })) });
+  // The first step has no time of its own.
+  const setTimes = (seconds: number) =>
+    change({ stops: spec.stops.map((stop, i) => (i ? { ...stop, seconds } : stop)) });
   const total = spec.stops.slice(1).reduce((sum, stop) => sum + (stop.seconds ?? 0), 0);
 
   return (
@@ -50,9 +88,57 @@ export function GradientEditor({
       </label>
       <div className="preview" style={{ background: gradientPreview(spec) }} />
       <small>One pass takes {duration(total)}.</small>
+      <label className="switch">
+        <input
+          type="checkbox"
+          checked={oneBrightness}
+          onChange={(e) => {
+            setOneBrightness(e.target.checked);
+            if (e.target.checked) setAll({ brightness });
+          }}
+        />
+        Same brightness for all steps
+      </label>
+      {oneBrightness && (
+        <label>
+          Brightness of all steps {brightness}%
+          <input
+            type="range"
+            min={10}
+            max={100}
+            value={brightness}
+            onChange={(e) => setAll({ brightness: Number(e.target.value) })}
+          />
+        </label>
+      )}
+      <label className="switch">
+        <input
+          type="checkbox"
+          checked={oneTime}
+          onChange={(e) => {
+            setOneTime(e.target.checked);
+            if (e.target.checked) setTimes(time);
+          }}
+        />
+        Same change time between all steps
+      </label>
+      {oneTime && (
+        <div className="transition" role="group" aria-label="Change time of all steps">
+          Change over
+          <TimeFields seconds={time} onChange={setTimes} />
+        </div>
+      )}
       <ol>
         {spec.stops.map((stop, index) => (
-          <li key={keys[index]} className="stop">
+          <li key={keys[index]}>
+            {index > 0 && !oneTime && (
+              <div className="transition" role="group" aria-label={`Time to change to step ${index + 1}`}>
+                <span aria-hidden="true">↓</span>
+                Change over
+                <TimeFields seconds={stop.seconds ?? 0} onChange={(seconds) => changeStop(index, { seconds })} />
+              </div>
+            )}
+            <div className="stop">
             <label>
               {index === 0 ? "Start with" : `Step ${index + 1}`}
               <select
@@ -94,45 +180,17 @@ export function GradientEditor({
                 />
               </label>
             )}
-            <label>
-              Brightness {stop.brightness}%
-              <input
-                type="range"
-                min={10}
-                max={100}
-                value={stop.brightness}
-                onChange={(e) => changeStop(index, { brightness: Number(e.target.value) })}
-              />
-            </label>
-            {index > 0 && (
-              <div className="pair">
-                <label>
-                  Minutes
-                  <input
-                    type="number"
-                    min={0}
-                    max={1440}
-                    value={Math.floor((stop.seconds ?? 0) / 60)}
-                    onChange={(e) =>
-                      changeStop(index, { seconds: Number(e.target.value) * 60 + ((stop.seconds ?? 0) % 60) })
-                    }
-                  />
-                </label>
-                <label>
-                  Seconds
-                  <input
-                    type="number"
-                    min={0}
-                    max={59}
-                    value={(stop.seconds ?? 0) % 60}
-                    onChange={(e) =>
-                      changeStop(index, {
-                        seconds: Math.floor((stop.seconds ?? 0) / 60) * 60 + Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
-              </div>
+            {!oneBrightness && (
+              <label>
+                Brightness {stop.brightness}%
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  value={stop.brightness}
+                  onChange={(e) => changeStop(index, { brightness: Number(e.target.value) })}
+                />
+              </label>
             )}
             {spec.stops.length > 2 && (
               <button
@@ -150,6 +208,7 @@ export function GradientEditor({
             {picking === keys[index] && stop.color && (
               <ColorField value={stop.color} onChange={(color) => changeStop(index, { color })} />
             )}
+            </div>
           </li>
         ))}
       </ol>

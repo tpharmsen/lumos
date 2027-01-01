@@ -1,4 +1,4 @@
-import type { KeyboardEvent, PointerEvent } from "react";
+import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { fromHex, toHex, type HueSaturation } from "../color";
 
 const STEPS: Record<string, [number, number]> = {
@@ -12,6 +12,15 @@ const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 /** Hues from left to right, from white at the top to full colour at the bottom. */
 export function ColorField({ value, onChange }: { value: string; onChange: (color: string) => void }) {
   const { hue, saturation } = fromHex(value);
+  // What is being typed, until it is a complete colour or the field is left.
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const type = (text: string) => {
+    setDraft(text);
+    const digits = /^#?([0-9a-f]{6})$/i.exec(text.trim())?.[1]?.toLowerCase();
+    // Black is not a colour a lamp can show.
+    if (digits && digits !== "000000") onChange(`#${digits}`);
+  };
 
   const pick = (next: HueSaturation) => onChange(toHex(next));
   const point = (event: PointerEvent<HTMLButtonElement>) => {
@@ -34,6 +43,7 @@ export function ColorField({ value, onChange }: { value: string; onChange: (colo
   };
 
   return (
+    <div className="color-picker">
     <button
       type="button"
       className="color-field"
@@ -47,5 +57,25 @@ export function ColorField({ value, onChange }: { value: string; onChange: (colo
     >
       <span style={{ left: `${(hue / 360) * 100}%`, top: `${saturation * 100}%`, background: value }} />
     </button>
+    <label>
+      Hex
+      <input
+        type="text"
+        maxLength={7}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoComplete="off"
+        value={draft ?? value}
+        onChange={(event) => type(event.target.value)}
+        onBlur={() => setDraft(null)}
+        // Enter finishes the field rather than saving a surrounding form.
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          setDraft(null);
+        }}
+      />
+    </label>
+    </div>
   );
 }
