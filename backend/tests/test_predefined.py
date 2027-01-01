@@ -1,9 +1,11 @@
+import json
 from pathlib import Path
 
+from alembic import command
 from sqlalchemy import create_engine, text
 
 from lumos.gradient import GradientSpec
-from lumos.migrate import migrate
+from lumos.migrate import config_for, migrate
 
 
 def test_predefined_gradients_are_valid_and_added_only_once(tmp_path: Path) -> None:
@@ -23,4 +25,18 @@ def test_predefined_gradients_are_valid_and_added_only_once(tmp_path: Path) -> N
     migrate(path)
     with engine.connect() as connection:
         assert connection.execute(query).all() == []
+    engine.dispose()
+
+
+def test_stored_colours_keep_their_look(tmp_path: Path) -> None:
+    path = tmp_path / "lumos.db"
+    command.upgrade(config_for(path), "0003")
+    engine = create_engine(f"sqlite:///{path}")
+    insert = text("INSERT INTO presets (name, lights) VALUES ('p', :lights)")
+    with engine.begin() as connection:
+        connection.execute(insert, {"lights": '{"a": {"color": "#ff3800"}, "b": {"temp": 2700}}'})
+    migrate(path)
+    with engine.connect() as connection:
+        lights = json.loads(connection.execute(text("SELECT lights FROM presets")).scalar_one())
+    assert lights == {"a": {"color": "#ff8000"}, "b": {"temp": 2700}}
     engine.dispose()

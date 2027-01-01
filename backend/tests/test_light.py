@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from lumos.light import Light
+from lumos.light import Light, lamp_channels, screen_color
 
 
 def test_off_stays_off() -> None:
@@ -12,8 +12,8 @@ def test_off_stays_off() -> None:
 
 
 def test_params() -> None:
-    assert Light(color="#0a141e").params() == {
-        "r": 10, "g": 20, "b": 30, "c": 0, "w": 0, "state": True,
+    assert Light(color="#ff8000").params() == {
+        "r": 255, "g": 56, "b": 0, "c": 0, "w": 0, "state": True,
     }  # fmt: skip
     assert Light(brightness=40).params() == {"dimming": 40, "state": True}
     assert Light(scene=5, speed=80).params() == {"sceneId": 5, "speed": 80, "state": True}
@@ -42,5 +42,16 @@ def test_from_pilot() -> None:
     )
     pilot = {"state": False, "sceneId": 0, "r": 255, "g": 0, "b": 59, "c": 0, "w": 0, "dimming": 65}
     assert Light.from_pilot(pilot) == Light(
-        on=False, brightness=65, color="#ff003b", cold=0, warm=0
+        on=False, brightness=65, color=screen_color(255, 0, 59), cold=0, warm=0
     )
+
+
+def test_gamma() -> None:
+    # Checked against a real lamp: unchanged levels made this orange look yellow.
+    assert lamp_channels("#ff8000") == (255, 56, 0)
+    # Too dark to survive rounding, but a lamp refuses black.
+    assert lamp_channels("#080000") == (1, 0, 0)
+    # Reading a lamp and writing it back must not drift.
+    for level in range(256):
+        again = lamp_channels(screen_color(level, 255, 0))[0]
+        assert abs(again - level) <= 1

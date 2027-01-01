@@ -36,6 +36,27 @@ def to_hex(red: int, green: int, blue: int) -> str:
     return f"#{red:02x}{green:02x}{blue:02x}"
 
 
+# Colours here are screen (sRGB) colours. A screen's half value gives about a fifth of the
+# light, but a lamp's LEDs are linear, so sending them unchanged turns orange into yellow.
+GAMMA = 2.2
+
+
+def lamp_channels(color: str) -> tuple[int, int, int]:
+    """The LED levels that look like this screen colour."""
+    screen = to_rgb(color)
+    levels = [round(255 * (value / 255) ** GAMMA) for value in screen]
+    # A very dark colour must not round to black, which a lamp refuses.
+    if any(screen) and not any(levels):
+        levels = [int(value == max(screen)) for value in screen]
+    return levels[0], levels[1], levels[2]
+
+
+def screen_color(red: int, green: int, blue: int) -> str:
+    """The screen colour that looks like these LED levels."""
+    levels = (red, green, blue)
+    return to_hex(*(round(255 * (value / 255) ** (1 / GAMMA)) for value in levels))
+
+
 class Light(BaseModel):
     """Fields left out are not changed. At most one of color, temp and scene is used."""
 
@@ -66,7 +87,7 @@ class Light(BaseModel):
         if self.brightness is not None:
             params["dimming"] = self.brightness
         if self.color is not None:
-            red, green, blue = to_rgb(self.color)
+            red, green, blue = lamp_channels(self.color)
             params |= {"r": red, "g": green, "b": blue, "c": self.cold or 0, "w": self.warm or 0}
         elif self.temp is not None:
             params["temp"] = self.temp
@@ -97,5 +118,5 @@ class Light(BaseModel):
             values["temp"] = clamp(pilot["temp"], MIN_TEMP, MAX_TEMP)
         elif any(channels):
             red, green, blue, cold, warm = channels
-            values |= {"color": to_hex(red, green, blue), "cold": cold, "warm": warm}
+            values |= {"color": screen_color(red, green, blue), "cold": cold, "warm": warm}
         return cls(**values)

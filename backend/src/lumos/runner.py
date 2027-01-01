@@ -13,7 +13,7 @@ from lumos.db import Database, Run, utcnow
 from lumos.errors import LampError, NotFoundError
 from lumos.gradient import Ending, GradientSpec, Loop, frame
 from lumos.lamps import LampService
-from lumos.light import Light, to_rgb
+from lumos.light import Light, lamp_channels
 from lumos.wiz import Params
 
 logger = logging.getLogger(__name__)
@@ -69,7 +69,7 @@ def matches(pilot: Params, sent: Light) -> bool:
     if pilot.get("temp") or sent.color is None:
         return False
     shown = (pilot.get("r", 0), pilot.get("g", 0), pilot.get("b", 0))
-    return all(abs(a - b) <= 3 for a, b in zip(shown, to_rgb(sent.color), strict=True))
+    return all(abs(a - b) <= 3 for a, b in zip(shown, lamp_channels(sent.color), strict=True))
 
 
 class GradientRunner:
