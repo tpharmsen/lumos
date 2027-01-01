@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { GradientSpec, Stop } from "../api/client";
 import { duration, gradientPreview } from "../gradient";
+import { nearest, TOTAL_TIMES, withTotal } from "../timing";
 import { ColorField } from "./ColorField";
 
 export const NEW_GRADIENT: GradientSpec = {
@@ -14,33 +15,6 @@ export const NEW_GRADIENT: GradientSpec = {
   wave_seconds: 0,
   random_start: false,
 };
-
-function TimeFields({ seconds, onChange }: { seconds: number; onChange: (seconds: number) => void }) {
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds % 60;
-  return (
-    <>
-      <input
-        type="number"
-        aria-label="Minutes"
-        min={0}
-        max={1440}
-        value={minutes}
-        onChange={(e) => onChange(Number(e.target.value) * 60 + rest)}
-      />
-      min
-      <input
-        type="number"
-        aria-label="Seconds"
-        min={0}
-        max={59}
-        value={rest}
-        onChange={(e) => onChange(minutes * 60 + Number(e.target.value))}
-      />
-      s
-    </>
-  );
-}
 
 const allEqual = (values: number[]) => values.every((value) => value === values[0]);
 
@@ -65,13 +39,10 @@ export function GradientEditor({
     change({ stops: spec.stops.map((stop, i) => (i === index ? { ...stop, ...values } : stop)) });
   // Ticked to begin with if the gradient is already that uniform.
   const [oneBrightness, setOneBrightness] = useState(() => allEqual(initial.stops.map((stop) => stop.brightness ?? 100)));
-  const [oneTime, setOneTime] = useState(() => allEqual(initial.stops.slice(1).map((stop) => stop.seconds ?? 0)));
+  // The proportions a one-time gradient keeps while its total is changed.
+  const [weights, setWeights] = useState(() => initial.stops.slice(1).map((stop) => stop.seconds ?? 0));
   const brightness = spec.stops[0]?.brightness ?? 100;
-  const time = spec.stops[1]?.seconds ?? 0;
   const setAll = (values: Partial<Stop>) => change({ stops: spec.stops.map((stop) => ({ ...stop, ...values })) });
-  // The first step has no time of its own.
-  const setTimes = (seconds: number) =>
-    change({ stops: spec.stops.map((stop, i) => (i ? { ...stop, seconds } : stop)) });
   const total = spec.stops.slice(1).reduce((sum, stop) => sum + (stop.seconds ?? 0), 0);
 
   return (
@@ -87,7 +58,16 @@ export function GradientEditor({
         <input required maxLength={60} value={spec.name} onChange={(e) => change({ name: e.target.value })} />
       </label>
       <div className="preview" style={{ background: gradientPreview(spec) }} />
-      <small>One pass takes {duration(total)}.</small>
+      <label>
+        Total time: {duration(total)}
+        <input
+          type="range"
+          min={0}
+          max={TOTAL_TIMES.length - 1}
+          value={nearest(TOTAL_TIMES, total)}
+          onChange={(e) => change({ stops: withTotal(spec.stops, weights, TOTAL_TIMES[Number(e.target.value)] ?? total) })}
+        />
+      </label>
       <label className="switch">
         <input
           type="checkbox"
@@ -111,33 +91,9 @@ export function GradientEditor({
           />
         </label>
       )}
-      <label className="switch">
-        <input
-          type="checkbox"
-          checked={oneTime}
-          onChange={(e) => {
-            setOneTime(e.target.checked);
-            if (e.target.checked) setTimes(time);
-          }}
-        />
-        Same change time between all steps
-      </label>
-      {oneTime && (
-        <div className="transition" role="group" aria-label="Change time of all steps">
-          Change over
-          <TimeFields seconds={time} onChange={setTimes} />
-        </div>
-      )}
       <ol>
         {spec.stops.map((stop, index) => (
           <li key={keys[index]}>
-            {index > 0 && !oneTime && (
-              <div className="transition" role="group" aria-label={`Time to change to step ${index + 1}`}>
-                <span aria-hidden="true">↓</span>
-                Change over
-                <TimeFields seconds={stop.seconds ?? 0} onChange={(seconds) => changeStop(index, { seconds })} />
-              </div>
-            )}
             <div className="stop">
             <label>
               {index === 0 ? "Start with" : `Step ${index + 1}`}
@@ -200,6 +156,8 @@ export function GradientEditor({
                 onClick={() => {
                   change({ stops: spec.stops.filter((_, i) => i !== index) });
                   setKeys(keys.filter((_, i) => i !== index));
+                  // Removing the start drops the change that led away from it.
+                  setWeights(weights.filter((_, i) => i !== Math.max(0, index - 1)));
                 }}
               >
                 Remove
@@ -221,6 +179,7 @@ export function GradientEditor({
             if (!last) return;
             change({ stops: [...spec.stops, { ...last, seconds: last.seconds || 600 }] });
             setKeys([...keys, Math.max(...keys) + 1]);
+            setWeights([...weights, last.seconds || 600]);
           }}
         >
           Add step

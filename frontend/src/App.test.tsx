@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -116,7 +116,7 @@ test("picks a gradient colour and a random start", async () => {
   });
 });
 
-test("types a hex colour and a time between two steps", async () => {
+test("types a hex colour", async () => {
   routes["PUT /api/gradients/7"] = {};
   open("/gradients");
   await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
@@ -126,28 +126,26 @@ test("types a hex colour and a time between two steps", async () => {
   // Enter must not save the form.
   await userEvent.type(hex, "00FF80{Enter}");
   expect(sent("PUT /api/gradients/7")).toBeUndefined();
-  await userEvent.click(screen.getByLabelText("Same change time between all steps"));
-  const minutes = within(screen.getByRole("group", { name: "Time to change to step 2" })).getByLabelText("Minutes");
-  await userEvent.type(minutes, "{Backspace}5");
   await userEvent.click(screen.getByRole("button", { name: "Save gradient" }));
-  expect(sent("PUT /api/gradients/7")).toMatchObject({ stops: [{ color: "#00ff80" }, { seconds: 330 }] });
+  expect(sent("PUT /api/gradients/7")).toMatchObject({ stops: [{ color: "#00ff80" }, { seconds: 90 }] });
 });
 
-test("sets brightness and change time for all steps at once", async () => {
+test("one slider sets the total time of any gradient", async () => {
   routes["PUT /api/gradients/7"] = {};
   open("/gradients");
   await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
   await userEvent.click(screen.getByRole("button", { name: "Add step" }));
-  expect(screen.queryByRole("group", { name: "Time to change to step 2" })).toBeNull();
   fireEvent.change(screen.getByLabelText(/Brightness of all steps/), { target: { value: "30" } });
-  const shared = within(screen.getByRole("group", { name: "Change time of all steps" }));
-  await userEvent.type(shared.getByLabelText("Minutes"), "{Backspace}2");
+  await userEvent.selectOptions(screen.getByLabelText("Repeat"), "pingpong");
+  // The last position of the slider is its longest time.
+  fireEvent.change(screen.getByLabelText(/^Total time/), { target: { value: "999" } });
+  screen.getByText("Total time: 2 h");
   await userEvent.click(screen.getByRole("button", { name: "Save gradient" }));
   expect(sent("PUT /api/gradients/7")).toMatchObject({
     stops: [
       { brightness: 30, seconds: 0 },
-      { brightness: 30, seconds: 150 },
-      { brightness: 30, seconds: 150 },
+      { brightness: 30, seconds: 3600 },
+      { brightness: 30, seconds: 3600 },
     ],
   });
 });

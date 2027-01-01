@@ -135,8 +135,6 @@ input[type="range"].warmth { background: linear-gradient(90deg, #ff9329, #ffd1a3
 /* Gradients and schedules */
 .preview { height: 18px; border: 1px solid var(--edge); border-radius: 9px; }
 .stop { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); align-items: end; gap: 12px; padding: 14px; border: 1px solid var(--edge); border-radius: 16px; }
-.transition { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 10px 0; color: var(--text-soft); }
-.transition > input { width: 70px; padding: 0 8px; text-align: center; }
 .color-picker { display: grid; gap: 10px; }
 .editor { max-width: 900px; padding: 22px; }
 .days { display: flex; flex-wrap: wrap; gap: 6px; }
