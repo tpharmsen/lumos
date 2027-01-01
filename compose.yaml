@@ -1,0 +1,19 @@
+# Start with: docker compose up -d --build
+# Settings come from .env; see .env.example.
+
+services:
+  app:
+    build: .
+    image: lumos
+    env_file: .env
+    environment:
+      LUMOS_TIMEZONE: ${TZ:-Europe/Amsterdam}
+    # localhost (used by "tailscale serve"), and the home network if LAN_ADDRESS
+    # is set in .env. Unset, the second line is another loopback address.
+    ports:
+      - "127.0.0.1:${PORT:-5001}:5001"
+      - "${LAN_ADDRESS:-127.0.0.2}:${PORT:-5001}:5001"
+    volumes:
+      - ./data:/data
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

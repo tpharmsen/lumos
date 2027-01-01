@@ -1,0 +1,22 @@
+# Secrets
+.env
+*.key
+*.crt
+*.pem
+
+# Python
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend
+node_modules/
+dist/
+
+# Local data
+/data/
+
+# Personal Claude Code settings
+.claude/settings.local.json
