@@ -28,6 +28,10 @@ To update: `git pull && docker compose up -d --build`. After changing `.env`, ru
 
 ## Use
 
+Six gradients come predefined: Coral, Coral reef, Northern lights and Forest loop slowly with a wave across the lamps; Sunrise and Sunset to bedtime take 30 minutes. Edit or delete them like your own.
+
+If no lamps are found, check that `LUMOS_LAN_SUBNET` is your home network (`ip route` shows it). **Search for lamps** on the Setup page reports the range it searched.
+
 Lamps are found automatically, and grouped like the rooms in the WiZ app. The names from the WiZ app are not available locally, so name lamps and rooms on the Setup page; **Blink** shows which lamp is which.
 
 - Changing a lamp yourself (here, in the WiZ app or with its switch) takes it out of a running gradient.
