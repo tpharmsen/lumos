@@ -92,7 +92,7 @@ export function GradientsPage() {
               <small>
                 {duration(spec.stops.slice(1).reduce((sum, s) => sum + (s.seconds ?? 0), 0))}
                 {spec.loop !== "none" && " · loops"}
-                {spec.random_start ? " · random start" : !!spec.wave_seconds && " · wave"}
+                {spec.random_start ? " · spread start" : !!spec.wave_seconds && " · wave"}
               </small>
               <div className="actions">
                 <button type="button" className="primary" aria-label={`Start ${spec.name}`} onClick={() => start.mutate(id)}>

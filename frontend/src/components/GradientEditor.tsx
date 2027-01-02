@@ -207,7 +207,7 @@ export function GradientEditor({
           checked={spec.random_start}
           onChange={(e) => change({ random_start: e.target.checked })}
         />
-        Each lamp starts at a random place
+        Each lamp starts with its own colour
       </label>
       <label>
         Wave: seconds between one lamp and the next (0 changes them together)

@@ -110,11 +110,7 @@ async def test_no_lamp_answers(services: Services, fakes: list[FakeLamp]) -> Non
         await start(services, spec())
 
 
-async def test_random_start(
-    services: Services, fakes: list[FakeLamp], clock: Clock, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    places = iter([25.0, 75.0])
-    monkeypatch.setattr("lumos.runner.random.uniform", lambda _low, _high: next(places))
+async def test_spread_start(services: Services, fakes: list[FakeLamp], clock: Clock) -> None:
     gradient = spec(wave=50)
     gradient.random_start = True
     await start(services, gradient)

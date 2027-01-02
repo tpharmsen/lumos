@@ -49,7 +49,7 @@ class GradientSpec(BaseModel):
     ending: Ending = Ending.HOLD
     # Delay between one lamp and the next. 0 changes all lamps together.
     wave_seconds: int = Field(default=0, ge=0, le=60 * 60)
-    # Each lamp begins at its own random moment of the gradient, instead of the wave.
+    # Each lamp begins with its own colour, spread over the gradient, instead of the wave.
     random_start: bool = False
 
     @model_validator(mode="after")
@@ -116,3 +116,23 @@ def frame(spec: GradientSpec, elapsed: float) -> Light:
             return _mix(start, end, position / end.seconds)
         position -= end.seconds
     return _mix(spec.stops[-2], spec.stops[-1], 1)
+
+
+def spread(spec: GradientSpec, count: int) -> list[float]:
+    """Moments for `count` lamps to start at, each with another colour, spread evenly.
+
+    Colours are only counted once, so lamps do not share one during a pause or a return.
+    """
+    samples = 1000
+    seen: dict[tuple[str | None, int | None], float] = {}
+    # Pingpong covers every colour on the way there, including the far end.
+    for index in range(samples + (spec.loop is Loop.PINGPONG)):
+        moment = index * spec.duration / samples
+        light = frame(spec, moment)
+        seen.setdefault((light.color, light.temp), moment)
+    moments = list(seen.values())
+    starts = [moments[int((lamp + 0.5) * len(moments) / count)] for lamp in range(count)]
+    if spec.loop is Loop.PINGPONG:
+        # Every other lamp is on the way back, so they do not move as one bunch.
+        return [spec.period - start if lamp % 2 else start for lamp, start in enumerate(starts)]
+    return starts

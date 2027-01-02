@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import random
 from collections import defaultdict, deque
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -12,7 +11,7 @@ from sqlalchemy import delete, select
 
 from lumos.db import Database, Run, utcnow
 from lumos.errors import LampError, NotFoundError
-from lumos.gradient import Ending, GradientSpec, Loop, frame
+from lumos.gradient import Ending, GradientSpec, Loop, frame, spread
 from lumos.lamps import LampService
 from lumos.light import Light, lamp_channels
 from lumos.wiz import Params
@@ -124,15 +123,15 @@ class GradientRunner:
         previous = await asyncio.gather(*(current(mac) for mac in macs))
         await self.release(macs)
 
-        def offset(index: int) -> float:
-            # A negative offset puts the lamp that far into the gradient already.
-            if spec.random_start:
-                return -random.uniform(0, spec.period)  # noqa: S311 - only picks a colour
-            return index * spec.wave_seconds
-
+        # A negative offset puts the lamp that far into the gradient already.
+        offsets = (
+            [-start for start in spread(spec, len(macs))]
+            if spec.random_start
+            else [index * spec.wave_seconds for index in range(len(macs))]
+        )
         members = {
-            mac: Member(mac, offset(index), before)
-            for index, (mac, before) in enumerate(zip(macs, previous, strict=True))
+            mac: Member(mac, offset, before)
+            for mac, offset, before in zip(macs, offsets, previous, strict=True)
         }
         run = ActiveRun(0, gradient_id, spec, utcnow(), members)
         async with self._database.session() as session:
